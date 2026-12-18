@@ -1,0 +1,28 @@
+name: Build MusicBar
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: '1.23.x'
+          cache: false
+      - name: Test and build
+        working-directory: src
+        run: |
+          go test ./...
+          go vet ./...
+          GOOS=linux GOARCH=amd64 CGO_ENABLED=0 go build -trimpath -ldflags='-s -w' -o ../dist/MusicBar-linux .
+          GOOS=windows GOARCH=amd64 CGO_ENABLED=0 go build -trimpath -ldflags='-s -w -H windowsgui' -o ../dist/MusicBar.exe .
+      - uses: actions/upload-artifact@v4
+        with:
+          name: MusicBar-x64
+          path: dist/
